@@ -5,7 +5,7 @@
 
     $real_start_date = request('start_date') ?? null;
     $end_date = request('end_date') ?? now()->format('Y-m-d');
-    $start_date = request('start_date') ?? null;
+    $start_date = request('start_date') ?? (now()->format('Y') . '-01-01');
 
     $summary_type = request('summary_type') ?? null;
 

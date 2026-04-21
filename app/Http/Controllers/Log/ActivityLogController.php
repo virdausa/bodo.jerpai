@@ -16,8 +16,6 @@ class ActivityLogController extends Controller
     public function getData(Request $request){
         $query = Activity::query();
 
-
-
         if ($request->filled('user_id')) {
             $query->whereCauserId($request->user_id);
         }
@@ -64,7 +62,7 @@ class ActivityLogController extends Controller
             $query->whereBetween('created_at', [$request->start_date, $request->end_date]);
         }
 
-        $logs = $query->latest()->get();
+        $logs = $query->latest()->paginate(50);
 
         return view('logs.index', compact('logs'));
     }

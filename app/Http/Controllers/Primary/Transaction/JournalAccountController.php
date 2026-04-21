@@ -611,7 +611,23 @@ class JournalAccountController extends Controller
     }
 
 
-    public function exportData(Request $request) {
+    // public function exportData(Request $request) {
+    //     $request_source = get_request_source($request);
+
+    //     if($request_source == 'api'){
+    //         return response()->json([
+    //             'data' => [],
+    //             'success' => false,
+    //             'message' => 'Under Construction',
+    //         ]);
+    //     }
+
+    //     return back()->with('error', 'Under Construction');
+    // }
+
+
+    public function exportData(Request $request)
+    {
         $request_source = get_request_source($request);
 
         if($request_source == 'api'){
@@ -622,6 +638,56 @@ class JournalAccountController extends Controller
             ]);
         }
 
-        return back()->with('error', 'Under Construction');
+
+        $params = json_decode($request->get('params'), true);
+        
+        $query = $this->journalEntryAccount->getQueryData($request);
+        // search & order filter
+        $query = $this->eximService->exportQuery($query, $params, ['id', 'sent_time', 'number', 'sender_notes', 'total']);
+
+
+        // Limit
+        $limit = $request->get('limit');
+        if($limit){
+            if($limit != 'all'){
+                $query->limit($limit);
+            } 
+        } else {
+            $query->limit(10000);
+        }
+
+
+        // $query->take(10000);
+        $collects = $query->get();
+
+
+        // Prepare the CSV data
+        $filename = 'export_journal_entries_' . now()->format('Ymd_His') . '.csv';
+        $data = collect();
+
+        // fetch transation into array
+        // grouped by number
+        foreach($collects as $collect){
+            $row = [];
+
+            $row['date'] = $collect->sent_time->format('d/m/Y');
+            $row['number'] = $collect->number;
+            $row['description'] = $collect->sender_notes;
+
+            foreach($collect->details as $detail){
+                $row['account_code'] = $detail->detail->code ?? 'no code';
+                $row['account_name'] = $detail->detail->name ?? 'no name';
+                $row['notes'] = $detail->notes;
+                $row['debit'] = $detail->debit;
+                $row['credit'] = $detail->credit;
+                $row['created_at'] = $collect->created_at;
+
+                $data[] = $row;
+            }
+        }
+
+        $response = $this->eximService->exportCSV(['filename' => $filename, 'request_source' => $request_source], $data);
+
+        return $response;
     }
 }

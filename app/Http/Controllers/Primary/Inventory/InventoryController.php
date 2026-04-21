@@ -592,7 +592,7 @@ class InventoryController extends Controller
             'end_date' => 'nullable|date',
         ]);
 
-        $start_date = $validated['start_date'] ?? null;
+        $start_date = $validated['start_date'] ?? (now()->format('Y') . '-01-01');
         $end_date = $validated['end_date'] ?? now()->format('Y-m-d');
 
         $end_time = Carbon::parse($end_date)->endOfDay();
